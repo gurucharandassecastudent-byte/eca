@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Premium Fair Spin Wheel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-gradient: radial-gradient(circle at 50% 50%, #12101a 0%, #050408 100%);
+      --accent-purple: #8b5cf6;
+      --glass-bg: rgba(255, 255, 255, 0.03);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 20px;
+    }
+
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      width: 100%;
+      max-width: 480px;
+      position: relative;
+    }
+
+    .header {
+      text-align: center;
+      z-index: 10;
+    }
+
+    .header h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 40%, #a78bfa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    .header p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .wheel-outer-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      max-width: 420px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 32px;
+      height: 38px;
+      z-index: 20;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+    }
+
+    #wheelCanvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      z-index: 2;
+      box-shadow: 
+        0 0 0 6px rgba(255, 255, 255, 0.03),
+        0 20px 45px rgba(0, 0, 0, 0.8);
+      transition: filter 0.1s linear;
+    }
+
+    .spin-button {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #1f1b2e 0%, #0b0912 100%);
+      border: 2px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.7), inset 0 2px 4px rgba(255,255,255,0.1);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      user-select: none;
+    }
+
+    .spin-button:hover {
+      transform: translate(-50%, -50%) scale(1.05);
+      border-color: rgba(255, 255, 255, 0.15);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.8), inset 0 2px 6px rgba(255,255,255,0.15);
+    }
+
+    .spin-button:active {
+      transform: translate(-50%, -50%) scale(0.96);
+    }
+
+    .spin-button-text {
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+
+    .spin-button.disabled {
+      pointer-events: none;
+      opacity: 0.5;
+    }
+
+    .success-card {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -45%) scale(0.92);
+      width: 90%;
+      max-width: 380px;
+      background: linear-gradient(135deg, rgba(20, 16, 32, 0.9) 0%, rgba(10, 7, 16, 0.98) 100%);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 2rem;
+      text-align: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(139, 92, 246, 0.1);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .success-card.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .success-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffffff 30%, #a78bfa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    .success-subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .coupon-container {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 0.85rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .coupon-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .coupon-code {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #a78bfa;
+      letter-spacing: 0.05em;
+    }
+
+    .action-button {
+      width: 100%;
+      background: #8b5cf6;
+      color: #ffffff;
+      border: none;
+      padding: 0.85rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+      transition: all 0.2s ease;
+    }
+
+    .action-button:hover {
+      background: #7c3aed;
+      box-shadow: 0 6px 16px rgba(139, 92, 246, 0.5);
+    }
+
+    .qr-card {
+      margin-top: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      opacity: 0;
+      transform: scale(0.9) translateY(10px);
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      height: 0;
+      overflow: hidden;
+    }
+
+    .qr-card.reveal {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      height: auto;
+      overflow: visible;
+    }
+
+    .qr-holder {
+      width: 120px;
+      height: 120px;
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 10px;
+      position: relative;
+    }
+
+    .backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(4, 3, 7, 0.75);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      transition: opacity 0.3s ease;
+    }
+
+    .backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 105;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <div class="header">
+      <h1>Premium Rewards</h1>
+      <p>Spin the wheel to discover your dynamic deal</p>
+    </div>
+
+    <div class="wheel-outer-wrapper">
+      <svg class="pointer" viewBox="0 0 32 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M16 38L32 10H0L16 38Z" fill="#ffffff" />
+      </svg>
+
+      <canvas id="wheelCanvas"></canvas>
+
+      <div class="spin-button" id="spinBtn" onclick="spinWheel()">
+        <span class="spin-button-text">Spin</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="overlayBackdrop"></div>
+
+  <div class="success-card" id="successModal">
+    <h2 class="success-title">You Won 35% OFF 🎉</h2>
+    <p class="success-subtitle">Your randomized premium reward is ready for checkout.</p>
+    
+    <div class="coupon-container">
+      <span class="coupon-label">Promo Code</span>
+      <div class="coupon-code">ARECA_1001</div>
+    </div>
+
+    <button class="action-button" onclick="revealQR()">
+      Get Coupon
+    </button>
+
+    <div class="qr-card" id="qrCard">
+      <div class="qr-holder">
+        <svg viewBox="0 0 100 100" fill="#110e1a" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 100%;">
+          <path d="M0,0 h30 v30 h-30 z M10,10 h10 v10 h-10 z" />
+          <path d="M70,0 h30 v30 h-30 z M80,10 h10 v10 h-10 z" />
+          <path d="M0,70 h30 v30 h-30 z M10,80 h10 v10 h-10 z" />
+          <path d="M40,0 h10 v10 h-10 z M55,5 h10 v10 h-10 z M45,20 h10 v15 h-10 z M5,40 h15 v10 h-15 z M25,40 h10 v10 h-10 z M45,40 h20 v10 h-20 z M80,40 h15 v10 h-15 z M10,55 h10 v10 h-10 z M30,55 h10 v10 h-10 z M50,55 h15 v15 h-15 z M75,55 h10 v10 h-10 z M0,85 h5 v5 h-5 z M40,75 h10 v10 h-10 z M60,80 h10 v10 h-10 z M80,75 h20 v5 h-20 z M85,85 h10 v10 h-10 z" />
+        </svg>
+      </div>
+      <p style="font-size: 0.75rem; color: var(--text-muted);">Scan to redeem dynamically</p>
+    </div>
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <script>
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+    }
+
+    function playTick() {
+      try {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.04);
+      } catch (e) {}
+    }
+
+    const segments = [
+      { text: "10%", color: "#14121f" },
+      { text: "20%", color: "#1e1a30" },
+      { text: "30%", color: "#14121f" },
+      { text: "35%", color: "#1e1a30", target: true },
+      { text: "40%", color: "#14121f" },
+      { text: "50%", color: "#1e1a30" },
+      { text: "60%", color: "#14121f" },
+      { text: "70%", color: "#1e1a30" },
+      { text: "80%", color: "#14121f" },
+      { text: "90%", color: "#1e1a30" }
+    ];
+
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+
+    function resizeCanvas() {
+      const parentWidth = canvas.parentElement.clientWidth;
+      canvas.width = parentWidth * dpr;
+      canvas.height = parentWidth * dpr;
+      ctx.scale(dpr, dpr);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const numSegs = segments.length;
+    const arc = Math.PI * 2 / numSegs;
+
+    function drawWheel(rotationAngle = 0, highlightedIndex = null) {
+      const size = canvas.width / dpr;
+      const center = size / 2;
+      const radius = center - 10;
+      
+      ctx.clearRect(0, 0, size, size);
+
+      ctx.save();
+      ctx.translate(center, center);
+      ctx.rotate(rotationAngle);
+
+      for (let i = 0; i < numSegs; i++) {
+        const angle = i * arc;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius - 4, angle, angle + arc);
+        ctx.lineTo(0, 0);
+
+        if (highlightedIndex !== null) {
+          ctx.fillStyle = (i === highlightedIndex) ? "#8b5cf6" : "#0d0b14";
+        } else {
+          ctx.fillStyle = segments[i].color;
+        }
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.fillStyle = (highlightedIndex !== null && i !== highlightedIndex) ? "rgba(255,255,255,0.15)" : "#ffffff";
+        ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.rotate(angle + arc / 2);
+        ctx.fillText(segments[i].text, radius - 35, 0);
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius - 2, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    drawWheel(0);
+
+    let isSpinning = false;
+    const spinBtn = document.getElementById('spinBtn');
+
+    function spinWheel() {
+      if (isSpinning) return;
+      isSpinning = true;
+      initAudio();
+      
+      spinBtn.classList.add('disabled');
+
+      const targetIndex = segments.findIndex(s => s.target);
+      const segmentArcDeg = 360 / numSegs;
+
+      const targetCenterAngle = (targetIndex * segmentArcDeg) + (segmentArcDeg / 2);
+      const alignedFinalAngle = 270 - targetCenterAngle;
+
+      const randomVariance =
